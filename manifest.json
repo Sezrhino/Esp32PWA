@@ -2,12 +2,12 @@
   "id": "./",
   "name": "Dryer Controller",
   "short_name": "Dryer Controller",
-  "description": "",
+  "description": "ESP32 Dryer and UVC control PWA",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#111827",
-  "theme_color": "#111827",
+  "theme_color": "#2563eb",
   "icons": [
     {
       "src": "./assets/icons/icon-512x512.png",
