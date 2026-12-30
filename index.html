@@ -612,6 +612,16 @@
             return (localStorage.getItem(STORAGE_KEY) || 'http://192.168.1.142').replace(/\/+$/, '');
         }
 
+        function saveHost() {
+            const raw = document.getElementById('hostInput').value.trim().replace(/\/+$/, '');
+            if (!raw) return showToast('Enter a valid URL');
+            localStorage.setItem(STORAGE_KEY, raw);
+            inputsSynced = false;
+            showToast('Saved device URL');
+            fetchStatus();
+            fetchHistory();
+        }
+
         function setBaseUrl(rawUrl) {
             const cleaned = String(rawUrl || '').trim().replace(/\/+$/, '');
             if (!/^https?:\/\//i.test(cleaned)) {
