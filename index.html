@@ -482,7 +482,12 @@
             </div>
         </div>
 
-
+        <div class="card">
+            <div class="host-row">
+                <input type="url" id="hostInput" placeholder="http://192.168.4.1">
+                <button type="button" onclick="saveHost()">Save IP</button>
+            </div>
+        </div>
 
         <div class="card">
             <div class="grid">
@@ -593,193 +598,267 @@
 
     <script>
         const STORAGE_KEY = 'dryer_base_url';
+        const AP_URL = 'http://192.168.4.1';
+        const MIN_TEMP = 25, MAX_TEMP = 75;
+        const MIN_TIMER = 5, MAX_TIMER = 240;
+
         let isRunning = false;
         let inputsSynced = false;
         let toastTimer = null;
+        let statusInFlight = false;
+        let historyInFlight = false;
 
         function getBaseUrl() {
-            return (localStorage.getItem(STORAGE_KEY) || 'http://192.168.4.1').replace(/\/+$/, '');
+            return (localStorage.getItem(STORAGE_KEY) || 'http://192.168.1.142').replace(/\/+$/, '');
+        }
+
+        function setBaseUrl(rawUrl) {
+            const cleaned = String(rawUrl || '').trim().replace(/\/+$/, '');
+            if (!/^https?:\/\//i.test(cleaned)) {
+                showToast('Enter a valid http:// or https:// URL');
+                return false;
+            }
+            localStorage.setItem(STORAGE_KEY, cleaned);
+            document.getElementById('hostInput').value = cleaned;
+            inputsSynced = false;
+            return true;
         }
 
         function showToast(msg) {
             const t = document.getElementById('toast');
-            t.innerText = msg;
+            t.textContent = msg;
             t.classList.add('show');
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
         }
 
         function fmtTime(sec) {
-            const m = Math.floor(sec / 60), s = sec % 60;
+            const safe = Math.max(0, Math.floor(Number(sec) || 0));
+            const m = Math.floor(safe / 60);
+            const s = safe % 60;
             return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
         }
 
-        function syncNum(rangeId, numId) { document.getElementById(numId).value = document.getElementById(rangeId).value; }
-        function syncRange(numId, rangeId) { document.getElementById(rangeId).value = document.getElementById(numId).value; }
+        function syncNum(rangeId, numId) {
+            document.getElementById(numId).value = document.getElementById(rangeId).value;
+        }
 
-        function setPreset(temp, min, uvc) {
+        function syncRange(numId, rangeId) {
+            document.getElementById(rangeId).value = document.getElementById(numId).value;
+        }
+
+        function setInputs(temp, min, uvc) {
             document.getElementById('inTemp').value = temp;
             document.getElementById('rTemp').value = temp;
             document.getElementById('inTimer').value = min;
             document.getElementById('rTimer').value = min;
-            document.getElementById('inUvc').checked = uvc;
+            document.getElementById('inUvc').checked = Boolean(uvc);
+        }
+
+        function setPreset(temp, min, uvc) {
+            setInputs(temp, min, uvc);
+            inputsSynced = true;
             showToast(`Preset: ${temp}°C, ${min}m`);
         }
 
         function setConn(ok) {
             document.getElementById('connDot').className = 'dot ' + (ok ? 'live' : 'err');
-            document.getElementById('connText').innerText = ok ? 'Live' : 'Offline';
+            document.getElementById('connText').textContent = ok ? 'Live' : 'Offline';
         }
 
-        async function fetchStatus() {
-            try {
-                const r = await fetch(`${getBaseUrl()}/api/status`);
-                const d = await r.json();
-                setConn(true);
-                document.getElementById('temp').innerText = d.temp_c >= 0 ? d.temp_c.toFixed(1) + ' °C' : 'ERR';
-                document.getElementById('hum').innerText = d.humidity_pct >= 0 ? d.humidity_pct.toFixed(1) + ' %' : 'ERR';
-                document.getElementById('target').innerText = d.target_temp_c + ' °C';
-                document.getElementById('timer').innerText = d.running ? fmtTime(d.remaining_seconds) : fmtTime(d.timer_minutes * 60);
-
-                isRunning = d.running;
-                if (!inputsSynced) {
-                    document.getElementById('inTemp').value = d.target_temp_c;
-                    document.getElementById('rTemp').value = d.target_temp_c;
-                    document.getElementById('inTimer').value = d.timer_minutes;
-                    document.getElementById('rTimer').value = d.timer_minutes;
-                    document.getElementById('inUvc').checked = d.uvc_enabled;
-                    inputsSynced = true;
-                }
-
-                const pRun = document.getElementById('pRun');
-                pRun.innerText = d.running ? 'RUNNING' : 'IDLE';
-                pRun.className = 'pill' + (d.running ? ' on' : '');
-
-                const pFan = document.getElementById('pFan');
-                pFan.innerText = d.fan_on ? 'FAN ON' : 'FAN OFF';
-                pFan.className = 'pill' + (d.fan_on ? ' on' : '');
-
-                const pHeat = document.getElementById('pHeat');
-                pHeat.innerText = d.heater_on ? 'HEATER ON' : 'HEATER OFF';
-                pHeat.className = 'pill' + (d.heater_on ? ' warn' : '');
-
-                const pUvc = document.getElementById('pUvc');
-                pUvc.innerText = d.uvc_active ? 'UVC ACTIVE' : (d.uvc_enabled ? 'UVC ARMED' : 'UVC OFF');
-                pUvc.className = 'pill' + (d.uvc_active ? ' uvc' : (d.uvc_enabled ? ' warn' : ''));
-
-                const btn = document.getElementById('btnToggle');
-                btn.innerText = d.running ? 'STOP CYCLE' : 'START CYCLE';
-                btn.className = 'action-btn ' + (d.running ? 'btn-stop' : 'btn-start');
-            } catch (e) {
-                setConn(false);
-            }
-        }
-
-        async function fetchHistory() {
-            try {
-                const r = await fetch(`${getBaseUrl()}/api/history`);
-                const arr = await r.json();
-                const tb = document.getElementById('histBody');
-                if (!arr.length) {
-                    tb.innerHTML = '<tr><td colspan="6" class="empty">No cycles recorded yet.</td></tr>';
-                    return;
-                }
-                tb.innerHTML = arr.map(x =>
-                    `<tr>
-        <td>#${x.id}</td><td>${x.target_c}°C</td><td>${x.max_c}°C</td><td>${x.dur_min}m</td>
-        <td><span class="badge ${x.uvc ? 'uvc-on' : ''}">${x.uvc ? 'ON' : 'OFF'}</span></td>
-        <td>${x.result}</td>
-      </tr>`
-                ).join('');
-            } catch (e) { }
-        }
-
-        async function postControl(payload, msg) {
-            try {
-                await fetch(`${getBaseUrl()}/api/control`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                if (msg) showToast(msg);
-                fetchStatus();
-                fetchHistory();
-            } catch (e) {
-                showToast('Connection error');
-            }
-        }
-
-        function getFormValues() {
-            return {
-                target_temp_c: Math.min(75, Math.max(25, Number(document.getElementById('inTemp').value) || 50)),
-                timer_minutes: Math.min(240, Math.max(5, Number(document.getElementById('inTimer').value) || 30)),
-                uvc_enabled: document.getElementById('inUvc').checked
-            };
-        }
-
-        function applySettings() { postControl(getFormValues(), 'Settings applied'); }
-        function toggleRun() {
-            const payload = getFormValues();
-            payload.running = !isRunning;
-            postControl(payload, isRunning ? 'Cycle stopped' : 'Cycle started');
-        }
-
-        async function clearHist() {
-            if (!confirm('Clear all usage history records?')) return;
-            try {
-                await fetch(`${getBaseUrl()}/api/history/clear`, { method: 'POST' });
-                showToast('History cleared');
-                fetchHistory();
-            } catch (e) {
-                showToast('Failed to clear history');
-            }
-        }
-
-        document.getElementById('hostInput').value = getBaseUrl();
-        fetchStatus();
-        fetchHistory();
-        setInterval(fetchStatus, 2000);
-        setInterval(fetchHistory, 10000);
-
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { }));
-        }
-
-        const AP_URL = 'http://192.168.4.1';
-
-        async function checkApMode(timeoutMs = 1500) {
+        async function fetchJson(url, timeoutMs = 2500) {
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), timeoutMs);
-
             try {
-                const res = await fetch(`${AP_URL}/api/status`, {
-                    method: 'GET',
-                    cache: 'no-store',
-                    signal: controller.signal
-                });
-                if (!res.ok) return { isAp: false, reason: `HTTP ${res.status}` };
-
-                const data = await res.json();
-                const isAp = Boolean(data.config_mode) || data.ip === '192.168.4.1';
-                return { isAp, data };
-            } catch (err) {
-                // On HTTPS GitHub Pages, blocked Local Network Access / Mixed Content also lands here
-                return { isAp: false, reason: err.name === 'AbortError' ? 'timeout' : 'blocked_or_unreachable' };
+                const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return await res.json();
             } finally {
                 clearTimeout(timer);
             }
         }
 
-        window.addEventListener('load', async () => {
+        async function fetchStatus() {
+            if (statusInFlight) return;
+            statusInFlight = true;
+            try {
+                const d = await fetchJson(`${getBaseUrl()}/api/status`);
+                setConn(true);
+
+                document.getElementById('temp').textContent = d.temp_c >= 0 ? `${Number(d.temp_c).toFixed(1)} °C` : 'ERR';
+                document.getElementById('hum').textContent = d.humidity_pct >= 0 ? `${Number(d.humidity_pct).toFixed(1)} %` : 'ERR';
+                document.getElementById('target').textContent = `${d.target_temp_c} °C`;
+                document.getElementById('timer').textContent = d.running ? fmtTime(d.remaining_seconds) : fmtTime(d.timer_minutes * 60);
+
+                isRunning = Boolean(d.running);
+                if (!inputsSynced) {
+                    setInputs(d.target_temp_c, d.timer_minutes, d.uvc_enabled);
+                    inputsSynced = true;
+                }
+
+                const pRun = document.getElementById('pRun');
+                pRun.textContent = d.running ? 'RUNNING' : 'IDLE';
+                pRun.className = 'pill' + (d.running ? ' on' : '');
+
+                const pFan = document.getElementById('pFan');
+                pFan.textContent = d.fan_on ? 'FAN ON' : 'FAN OFF';
+                pFan.className = 'pill' + (d.fan_on ? ' on' : '');
+
+                const pHeat = document.getElementById('pHeat');
+                pHeat.textContent = d.heater_on ? 'HEATER ON' : 'HEATER OFF';
+                pHeat.className = 'pill' + (d.heater_on ? ' warn' : '');
+
+                const pUvc = document.getElementById('pUvc');
+                pUvc.textContent = d.uvc_active ? 'UVC ACTIVE' : (d.uvc_enabled ? 'UVC ARMED' : 'UVC OFF');
+                pUvc.className = 'pill' + (d.uvc_active ? ' uvc' : (d.uvc_enabled ? ' warn' : ''));
+
+                const btn = document.getElementById('btnToggle');
+                btn.textContent = d.running ? 'STOP CYCLE' : 'START CYCLE';
+                btn.className = 'action-btn ' + (d.running ? 'btn-stop' : 'btn-start');
+            } catch (e) {
+                setConn(false);
+            } finally {
+                statusInFlight = false;
+            }
+        }
+
+        function renderHistoryRows(tb, arr) {
+            tb.replaceChildren();
+            if (!Array.isArray(arr) || !arr.length) {
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 6;
+                td.className = 'empty';
+                td.textContent = 'No cycles recorded yet.';
+                tr.appendChild(td);
+                tb.appendChild(tr);
+                return;
+            }
+
+            const frag = document.createDocumentFragment();
+            for (const x of arr) {
+                const tr = document.createElement('tr');
+
+                const cells = [
+                    `#${x.id}`,
+                    `${x.target_c}°C`,
+                    `${x.max_c}°C`,
+                    `${x.dur_min}m`
+                ];
+                for (const text of cells) {
+                    const td = document.createElement('td');
+                    td.textContent = text;
+                    tr.appendChild(td);
+                }
+
+                const uvcTd = document.createElement('td');
+                const badge = document.createElement('span');
+                badge.className = 'badge' + (x.uvc ? ' uvc-on' : '');
+                badge.textContent = x.uvc ? 'ON' : 'OFF';
+                uvcTd.appendChild(badge);
+                tr.appendChild(uvcTd);
+
+                const resTd = document.createElement('td');
+                resTd.textContent = String(x.result ?? '');
+                tr.appendChild(resTd);
+
+                frag.appendChild(tr);
+            }
+            tb.appendChild(frag);
+        }
+
+        async function fetchHistory() {
+            if (historyInFlight) return;
+            historyInFlight = true;
+            try {
+                const arr = await fetchJson(`${getBaseUrl()}/api/history`);
+                renderHistoryRows(document.getElementById('histBody'), arr);
+            } catch (e) {
+                // Keep existing rows on transient poll failure
+            } finally {
+                historyInFlight = false;
+            }
+        }
+
+        function getFormValues() {
+            const rawTemp = Number(document.getElementById('inTemp').value);
+            const rawTimer = Number(document.getElementById('inTimer').value);
+            const target_temp_c = Math.min(MAX_TEMP, Math.max(MIN_TEMP, Number.isFinite(rawTemp) ? rawTemp : 50));
+            const timer_minutes = Math.min(MAX_TIMER, Math.max(MIN_TIMER, Number.isFinite(rawTimer) ? rawTimer : 30));
+            const uvc_enabled = document.getElementById('inUvc').checked;
+
+            setInputs(target_temp_c, timer_minutes, uvc_enabled);
+            return { target_temp_c, timer_minutes, uvc_enabled };
+        }
+
+        async function postControl(payload, msg) {
+            try {
+                const r = await fetch(`${getBaseUrl()}/api/control`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                if (msg) showToast(msg);
+                inputsSynced = true;
+                await Promise.all([fetchStatus(), fetchHistory()]);
+            } catch (e) {
+                showToast('Connection error');
+            }
+        }
+
+        function applySettings() {
+            postControl(getFormValues(), 'Settings applied');
+        }
+
+        function toggleRun() {
+            const payload = getFormValues();
+            const nextRunning = !isRunning;
+            payload.running = nextRunning;
+            postControl(payload, nextRunning ? 'Cycle started' : 'Cycle stopped');
+        }
+
+        async function clearHist() {
+            if (!confirm('Clear all usage history records?')) return;
+            try {
+                const r = await fetch(`${getBaseUrl()}/api/history/clear`, { method: 'POST' });
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                showToast('History cleared');
+                await fetchHistory();
+            } catch (e) {
+                showToast('Failed to clear history');
+            }
+        }
+
+        async function checkApMode(timeoutMs = 1500) {
+            try {
+                const data = await fetchJson(`${AP_URL}/api/status`, timeoutMs);
+                const isAp = Boolean(data.config_mode) || data.ip === '192.168.4.1';
+                return { isAp, data };
+            } catch (err) {
+                return { isAp: false, reason: err.name === 'AbortError' ? 'timeout' : 'blocked_or_unreachable' };
+            }
+        }
+
+        async function initDashboard() {
+            document.getElementById('hostInput').value = getBaseUrl();
+
             const probe = await checkApMode();
             if (probe.isAp && getBaseUrl() !== AP_URL) {
-                localStorage.setItem(STORAGE_KEY, AP_URL);
-                document.getElementById('hostInput').value = AP_URL;
+                setBaseUrl(AP_URL);
                 showToast('AP mode detected — switched to 192.168.4.1');
             }
-            fetchStatus();
-            fetchHistory();
-        });
+
+            await Promise.all([fetchStatus(), fetchHistory()]);
+            setInterval(fetchStatus, 2000);
+            setInterval(fetchHistory, 10000);
+
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./sw.js').catch(() => { });
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', initDashboard);
     </script>
 </body>
 
