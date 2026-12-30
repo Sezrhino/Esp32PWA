@@ -1,371 +1,786 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#2563eb">
-  <link rel="manifest" href="./manifest.webmanifest">
-  <title>Dryer & UVC Control</title>
-  <style>
-    :root {
-      --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b;
-      --border: #e2e8f0; --primary: #2563eb; --green: #16a34a; --green-bg: #dcfce7;
-      --amber: #d97706; --amber-bg: #fef3c7; --purple: #7c3aed; --purple-bg: #ede9fe;
-      --red: #dc2626; --red-hover: #b91c1c;
-    }
-    * { box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg); color: var(--text); margin: 0; padding: 16px;
-    }
-    .wrap { max-width: 520px; margin: 0 auto; }
-    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .title-group h1 { font-size: 20px; margin: 0; }
-    .title-group p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
-    .top-actions { display: flex; align-items: center; gap: 8px; }
-    .setup-link {
-      font-size: 12px; font-weight: 600; color: var(--primary); background: #fff;
-      padding: 6px 10px; border-radius: 999px; text-decoration: none;
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
-    }
-    .conn-dot {
-      display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
-      color: var(--muted); background: #fff; padding: 6px 10px; border-radius: 999px;
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
-    }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
-    .dot.live { background: #16a34a; }
-    .dot.err { background: #dc2626; }
-    .card {
-      background: var(--card); border-radius: 18px; padding: 18px; margin-bottom: 14px;
-      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
-    }
-    .host-row { display: flex; gap: 8px; }
-    .host-row input {
-      flex: 1; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 13px;
-    }
-    .host-row button {
-      padding: 10px 14px; border: none; border-radius: 10px; background: var(--primary);
-      color: #fff; font-size: 13px; font-weight: 600; cursor: pointer;
-    }
-    .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .card-head h2 { margin: 0; font-size: 15px; font-weight: 700; color: #1e293b; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .stat { background: #f8fafc; border: 1px solid var(--border); padding: 14px 12px; border-radius: 14px; }
-    .stat-lbl { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; }
-    .stat-val { font-size: 24px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
-    .stat.highlight { background: #eff6ff; border-color: #bfdbfe; }
-    .stat.highlight .stat-val { color: var(--primary); }
-    .pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
-    .pill {
-      text-align: center; padding: 7px 4px; border-radius: 10px; font-size: 11px; font-weight: 700;
-      background: #f1f5f9; color: #64748b; border: 1px solid var(--border);
-    }
-    .pill.on { background: var(--green-bg); color: #15803d; border-color: #bbf7d0; }
-    .pill.warn { background: var(--amber-bg); color: #b45309; border-color: #fde68a; }
-    .pill.uvc { background: var(--purple-bg); color: #6d28d9; border-color: #ddd6fe; }
-    .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
-    .preset-btn {
-      background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 8px 6px;
-      font-size: 12px; font-weight: 600; color: #334155; cursor: pointer;
-    }
-    .preset-btn small { display: block; font-weight: 500; color: var(--muted); margin-top: 2px; font-size: 11px; }
-    .control-group { margin-bottom: 16px; }
-    .control-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .control-top label { font-size: 13px; font-weight: 600; color: #334155; }
-    .num-wrap { display: flex; align-items: center; gap: 6px; }
-    input[type="number"] {
-      width: 68px; padding: 6px 8px; border: 1.5px solid #cbd5e1; border-radius: 8px;
-      font-size: 14px; font-weight: 600; text-align: center;
-    }
-    .unit { font-size: 12px; font-weight: 600; color: var(--muted); width: 24px; }
-    input[type="range"] { width: 100%; accent-color: var(--primary); }
-    .switch-row {
-      display: flex; justify-content: space-between; align-items: center; background: #f8fafc;
-      border: 1px solid var(--border); padding: 12px 14px; border-radius: 12px; margin-bottom: 14px;
-    }
-    .switch-title { font-size: 14px; font-weight: 600; }
-    .switch-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .switch { position: relative; display: inline-block; width: 46px; height: 26px; }
-    .switch input { opacity: 0; width: 0; height: 0; }
-    .slider {
-      position: absolute; cursor: pointer; inset: 0; background: #cbd5e1; border-radius: 999px; transition: 0.2s;
-    }
-    .slider:before {
-      position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px;
-      background: #fff; border-radius: 50%; transition: 0.2s;
-    }
-    .switch input:checked + .slider { background: var(--purple); }
-    .switch input:checked + .slider:before { transform: translateX(20px); }
-    .actions { display: grid; grid-template-columns: 1fr 1.5fr; gap: 10px; }
-    button.action-btn { padding: 13px 14px; border: none; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; }
-    .btn-primary { background: #e2e8f0; color: #1e293b; }
-    .btn-start { background: var(--green); color: #fff; }
-    .btn-stop { background: var(--red); color: #fff; }
-    .btn-clear {
-      background: transparent; border: 1px solid var(--border); color: var(--muted);
-      font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 8px; cursor: pointer;
-    }
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { text-align: left; padding: 9px 6px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
-    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #f1f5f9; }
-    .badge.uvc-on { background: var(--purple-bg); color: #6d28d9; }
-    .empty { text-align: center; color: var(--muted); padding: 18px 0; }
-    .toast {
-      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px);
-      background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px;
-      font-size: 13px; font-weight: 600; opacity: 0; transition: 0.25s; z-index: 50;
-    }
-    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#2563eb">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <title>Dryer & UVC Control</title>
+    <style>
+        :root {
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --primary: #2563eb;
+            --green: #16a34a;
+            --green-bg: #dcfce7;
+            --amber: #d97706;
+            --amber-bg: #fef3c7;
+            --purple: #7c3aed;
+            --purple-bg: #ede9fe;
+            --red: #dc2626;
+            --red-hover: #b91c1c;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 16px;
+        }
+
+        .wrap {
+            max-width: 520px;
+            margin: 0 auto;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+        .title-group h1 {
+            font-size: 20px;
+            margin: 0;
+        }
+
+        .title-group p {
+            margin: 2px 0 0;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .setup-link {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--primary);
+            background: #fff;
+            padding: 6px 10px;
+            border-radius: 999px;
+            text-decoration: none;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+        }
+
+        .conn-dot {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--muted);
+            background: #fff;
+            padding: 6px 10px;
+            border-radius: 999px;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #94a3b8;
+        }
+
+        .dot.live {
+            background: #16a34a;
+        }
+
+        .dot.err {
+            background: #dc2626;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 18px;
+            padding: 18px;
+            margin-bottom: 14px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+        }
+
+        .host-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .host-row input {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 13px;
+        }
+
+        .host-row button {
+            padding: 10px 14px;
+            border: none;
+            border-radius: 10px;
+            background: var(--primary);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+        .card-head h2 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .stat {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            padding: 14px 12px;
+            border-radius: 14px;
+        }
+
+        .stat-lbl {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            text-transform: uppercase;
+        }
+
+        .stat-val {
+            font-size: 24px;
+            font-weight: 700;
+            margin-top: 4px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat.highlight {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+        }
+
+        .stat.highlight .stat-val {
+            color: var(--primary);
+        }
+
+        .pills {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .pill {
+            text-align: center;
+            padding: 7px 4px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 700;
+            background: #f1f5f9;
+            color: #64748b;
+            border: 1px solid var(--border);
+        }
+
+        .pill.on {
+            background: var(--green-bg);
+            color: #15803d;
+            border-color: #bbf7d0;
+        }
+
+        .pill.warn {
+            background: var(--amber-bg);
+            color: #b45309;
+            border-color: #fde68a;
+        }
+
+        .pill.uvc {
+            background: var(--purple-bg);
+            color: #6d28d9;
+            border-color: #ddd6fe;
+        }
+
+        .presets {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .preset-btn {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #334155;
+            cursor: pointer;
+        }
+
+        .preset-btn small {
+            display: block;
+            font-weight: 500;
+            color: var(--muted);
+            margin-top: 2px;
+            font-size: 11px;
+        }
+
+        .control-group {
+            margin-bottom: 16px;
+        }
+
+        .control-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .control-top label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+        }
+
+        .num-wrap {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        input[type="number"] {
+            width: 68px;
+            padding: 6px 8px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .unit {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--muted);
+            width: 24px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--primary);
+        }
+
+        .switch-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            padding: 12px 14px;
+            border-radius: 12px;
+            margin-bottom: 14px;
+        }
+
+        .switch-title {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .switch-desc {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 46px;
+            height: 26px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background: #cbd5e1;
+            border-radius: 999px;
+            transition: 0.2s;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background: #fff;
+            border-radius: 50%;
+            transition: 0.2s;
+        }
+
+        .switch input:checked+.slider {
+            background: var(--purple);
+        }
+
+        .switch input:checked+.slider:before {
+            transform: translateX(20px);
+        }
+
+        .actions {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 10px;
+        }
+
+        button.action-btn {
+            padding: 13px 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
+        .btn-start {
+            background: var(--green);
+            color: #fff;
+        }
+
+        .btn-stop {
+            background: var(--red);
+            color: #fff;
+        }
+
+        .btn-clear {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 5px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 9px 6px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        th {
+            color: var(--muted);
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            background: #f1f5f9;
+        }
+
+        .badge.uvc-on {
+            background: var(--purple-bg);
+            color: #6d28d9;
+        }
+
+        .empty {
+            text-align: center;
+            color: var(--muted);
+            padding: 18px 0;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(80px);
+            background: #0f172a;
+            color: #fff;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            opacity: 0;
+            transition: 0.25s;
+            z-index: 50;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+    </style>
 </head>
+
 <body>
-<div class="wrap">
-  <div class="topbar">
-    <div class="title-group">
-      <h1>Dryer &amp; UVC Control</h1>
-      <p>Cached GitHub Pages PWA</p>
-    </div>
-    <div class="top-actions">
-      <a class="setup-link" href="./setup.html">Wi-Fi Setup</a>
-      <div class="conn-dot">
-        <span class="dot" id="connDot"></span>
-        <span id="connText">Connecting</span>
-      </div>
-    </div>
-  </div>
-
-
-
-  <div class="card">
-    <div class="grid">
-      <div class="stat"><div class="stat-lbl">Temperature</div><div class="stat-val" id="temp">-- °C</div></div>
-      <div class="stat"><div class="stat-lbl">Humidity</div><div class="stat-val" id="hum">-- %</div></div>
-      <div class="stat highlight"><div class="stat-lbl">Timer Left</div><div class="stat-val" id="timer">00:00</div></div>
-      <div class="stat"><div class="stat-lbl">Target Temp</div><div class="stat-val" id="target">-- °C</div></div>
-    </div>
-    <div class="pills">
-      <span class="pill" id="pRun">IDLE</span>
-      <span class="pill" id="pFan">FAN OFF</span>
-      <span class="pill" id="pHeat">HEATER OFF</span>
-      <span class="pill" id="pUvc">UVC OFF</span>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-head"><h2>Control Panel</h2></div>
-    <div class="presets">
-      <button type="button" class="preset-btn" onclick="setPreset(40, 45, false)">Gentle <small>40°C · 45m</small></button>
-      <button type="button" class="preset-btn" onclick="setPreset(50, 30, true)">Standard <small>50°C · 30m · UVC</small></button>
-      <button type="button" class="preset-btn" onclick="setPreset(65, 60, true)">High <small>65°C · 60m · UVC</small></button>
-    </div>
-    <div class="control-group">
-      <div class="control-top">
-        <label for="inTemp">Target Temperature (25–75 °C)</label>
-        <div class="num-wrap">
-          <input type="number" id="inTemp" min="25" max="75" value="50" oninput="syncRange('inTemp','rTemp')">
-          <span class="unit">°C</span>
+    <div class="wrap">
+        <div class="topbar">
+            <div class="title-group">
+                <h1>Dryer &amp; UVC Control</h1>
+                <p>Cached GitHub Pages PWA</p>
+            </div>
+            <div class="top-actions">
+                <a class="setup-link" href="./setup.html">Wi-Fi Setup</a>
+                <div class="conn-dot">
+                    <span class="dot" id="connDot"></span>
+                    <span id="connText">Connecting</span>
+                </div>
+            </div>
         </div>
-      </div>
-      <input type="range" id="rTemp" min="25" max="75" value="50" oninput="syncNum('rTemp','inTemp')">
-    </div>
-    <div class="control-group">
-      <div class="control-top">
-        <label for="inTimer">Cycle Duration (5–240 min)</label>
-        <div class="num-wrap">
-          <input type="number" id="inTimer" min="5" max="240" value="30" oninput="syncRange('inTimer','rTimer')">
-          <span class="unit">min</span>
+
+
+
+        <div class="card">
+            <div class="grid">
+                <div class="stat">
+                    <div class="stat-lbl">Temperature</div>
+                    <div class="stat-val" id="temp">-- °C</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-lbl">Humidity</div>
+                    <div class="stat-val" id="hum">-- %</div>
+                </div>
+                <div class="stat highlight">
+                    <div class="stat-lbl">Timer Left</div>
+                    <div class="stat-val" id="timer">00:00</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-lbl">Target Temp</div>
+                    <div class="stat-val" id="target">-- °C</div>
+                </div>
+            </div>
+            <div class="pills">
+                <span class="pill" id="pRun">IDLE</span>
+                <span class="pill" id="pFan">FAN OFF</span>
+                <span class="pill" id="pHeat">HEATER OFF</span>
+                <span class="pill" id="pUvc">UVC OFF</span>
+            </div>
         </div>
-      </div>
-      <input type="range" id="rTimer" min="5" max="240" value="30" oninput="syncNum('rTimer','inTimer')">
+
+        <div class="card">
+            <div class="card-head">
+                <h2>Control Panel</h2>
+            </div>
+            <div class="presets">
+                <button type="button" class="preset-btn" onclick="setPreset(40, 45, false)">Gentle <small>40°C ·
+                        45m</small></button>
+                <button type="button" class="preset-btn" onclick="setPreset(50, 30, true)">Standard <small>50°C · 30m ·
+                        UVC</small></button>
+                <button type="button" class="preset-btn" onclick="setPreset(65, 60, true)">High <small>65°C · 60m ·
+                        UVC</small></button>
+            </div>
+            <div class="control-group">
+                <div class="control-top">
+                    <label for="inTemp">Target Temperature (25–75 °C)</label>
+                    <div class="num-wrap">
+                        <input type="number" id="inTemp" min="25" max="75" value="50"
+                            oninput="syncRange('inTemp','rTemp')">
+                        <span class="unit">°C</span>
+                    </div>
+                </div>
+                <input type="range" id="rTemp" min="25" max="75" value="50" oninput="syncNum('rTemp','inTemp')">
+            </div>
+            <div class="control-group">
+                <div class="control-top">
+                    <label for="inTimer">Cycle Duration (5–240 min)</label>
+                    <div class="num-wrap">
+                        <input type="number" id="inTimer" min="5" max="240" value="30"
+                            oninput="syncRange('inTimer','rTimer')">
+                        <span class="unit">min</span>
+                    </div>
+                </div>
+                <input type="range" id="rTimer" min="5" max="240" value="30" oninput="syncNum('rTimer','inTimer')">
+            </div>
+            <div class="switch-row">
+                <div>
+                    <div class="switch-title">UVC Sterilization Lamp</div>
+                    <div class="switch-desc">Arms UVC sanitization during the cycle</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="inUvc">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="actions">
+                <button type="button" class="action-btn btn-primary" onclick="applySettings()">Apply</button>
+                <button type="button" class="action-btn btn-start" id="btnToggle" onclick="toggleRun()">START
+                    CYCLE</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-head">
+                <h2>Usage History</h2>
+                <button type="button" class="btn-clear" onclick="clearHist()">Clear All</button>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Target</th>
+                            <th>Max</th>
+                            <th>Min</th>
+                            <th>UVC</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="histBody">
+                        <tr>
+                            <td colspan="6" class="empty">Loading history...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
-    <div class="switch-row">
-      <div>
-        <div class="switch-title">UVC Sterilization Lamp</div>
-        <div class="switch-desc">Arms UVC sanitization during the cycle</div>
-      </div>
-      <label class="switch">
-        <input type="checkbox" id="inUvc">
-        <span class="slider"></span>
-      </label>
-    </div>
-    <div class="actions">
-      <button type="button" class="action-btn btn-primary" onclick="applySettings()">Apply</button>
-      <button type="button" class="action-btn btn-start" id="btnToggle" onclick="toggleRun()">START CYCLE</button>
-    </div>
-  </div>
 
-  <div class="card">
-    <div class="card-head">
-      <h2>Usage History</h2>
-      <button type="button" class="btn-clear" onclick="clearHist()">Clear All</button>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>#</th><th>Target</th><th>Max</th><th>Min</th><th>UVC</th><th>Status</th></tr></thead>
-        <tbody id="histBody"><tr><td colspan="6" class="empty">Loading history...</td></tr></tbody>
-      </table>
-    </div>
-  </div>
-</div>
+    <div class="toast" id="toast"></div>
 
-<div class="toast" id="toast"></div>
+    <script>
+        const STORAGE_KEY = 'dryer_base_url';
+        let isRunning = false;
+        let inputsSynced = false;
+        let toastTimer = null;
 
-<script>
-const STORAGE_KEY = 'dryer_base_url';
-let isRunning = false;
-let inputsSynced = false;
-let toastTimer = null;
+        function getBaseUrl() {
+            return (localStorage.getItem(STORAGE_KEY) || 'http://192.168.4.1').replace(/\/+$/, '');
+        }
 
-function getBaseUrl() {
-  return (localStorage.getItem(STORAGE_KEY) || 'http://192.168.4.1').replace(/\/+$/, '');
-}
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+        }
 
-function showToast(msg) {
-  const t = document.getElementById('toast');
-  t.innerText = msg;
-  t.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
-}
+        function fmtTime(sec) {
+            const m = Math.floor(sec / 60), s = sec % 60;
+            return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+        }
 
-function fmtTime(sec) {
-  const m = Math.floor(sec / 60), s = sec % 60;
-  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
-}
+        function syncNum(rangeId, numId) { document.getElementById(numId).value = document.getElementById(rangeId).value; }
+        function syncRange(numId, rangeId) { document.getElementById(rangeId).value = document.getElementById(numId).value; }
 
-function syncNum(rangeId, numId) { document.getElementById(numId).value = document.getElementById(rangeId).value; }
-function syncRange(numId, rangeId) { document.getElementById(rangeId).value = document.getElementById(numId).value; }
+        function setPreset(temp, min, uvc) {
+            document.getElementById('inTemp').value = temp;
+            document.getElementById('rTemp').value = temp;
+            document.getElementById('inTimer').value = min;
+            document.getElementById('rTimer').value = min;
+            document.getElementById('inUvc').checked = uvc;
+            showToast(`Preset: ${temp}°C, ${min}m`);
+        }
 
-function setPreset(temp, min, uvc) {
-  document.getElementById('inTemp').value = temp;
-  document.getElementById('rTemp').value = temp;
-  document.getElementById('inTimer').value = min;
-  document.getElementById('rTimer').value = min;
-  document.getElementById('inUvc').checked = uvc;
-  showToast(`Preset: ${temp}°C, ${min}m`);
-}
+        function setConn(ok) {
+            document.getElementById('connDot').className = 'dot ' + (ok ? 'live' : 'err');
+            document.getElementById('connText').innerText = ok ? 'Live' : 'Offline';
+        }
 
-function setConn(ok) {
-  document.getElementById('connDot').className = 'dot ' + (ok ? 'live' : 'err');
-  document.getElementById('connText').innerText = ok ? 'Live' : 'Offline';
-}
+        async function fetchStatus() {
+            try {
+                const r = await fetch(`${getBaseUrl()}/api/status`);
+                const d = await r.json();
+                setConn(true);
+                document.getElementById('temp').innerText = d.temp_c >= 0 ? d.temp_c.toFixed(1) + ' °C' : 'ERR';
+                document.getElementById('hum').innerText = d.humidity_pct >= 0 ? d.humidity_pct.toFixed(1) + ' %' : 'ERR';
+                document.getElementById('target').innerText = d.target_temp_c + ' °C';
+                document.getElementById('timer').innerText = d.running ? fmtTime(d.remaining_seconds) : fmtTime(d.timer_minutes * 60);
 
-async function fetchStatus() {
-  try {
-    const r = await fetch(`${getBaseUrl()}/api/status`);
-    const d = await r.json();
-    setConn(true);
-    document.getElementById('temp').innerText = d.temp_c >= 0 ? d.temp_c.toFixed(1) + ' °C' : 'ERR';
-    document.getElementById('hum').innerText = d.humidity_pct >= 0 ? d.humidity_pct.toFixed(1) + ' %' : 'ERR';
-    document.getElementById('target').innerText = d.target_temp_c + ' °C';
-    document.getElementById('timer').innerText = d.running ? fmtTime(d.remaining_seconds) : fmtTime(d.timer_minutes * 60);
+                isRunning = d.running;
+                if (!inputsSynced) {
+                    document.getElementById('inTemp').value = d.target_temp_c;
+                    document.getElementById('rTemp').value = d.target_temp_c;
+                    document.getElementById('inTimer').value = d.timer_minutes;
+                    document.getElementById('rTimer').value = d.timer_minutes;
+                    document.getElementById('inUvc').checked = d.uvc_enabled;
+                    inputsSynced = true;
+                }
 
-    isRunning = d.running;
-    if (!inputsSynced) {
-      document.getElementById('inTemp').value = d.target_temp_c;
-      document.getElementById('rTemp').value = d.target_temp_c;
-      document.getElementById('inTimer').value = d.timer_minutes;
-      document.getElementById('rTimer').value = d.timer_minutes;
-      document.getElementById('inUvc').checked = d.uvc_enabled;
-      inputsSynced = true;
-    }
+                const pRun = document.getElementById('pRun');
+                pRun.innerText = d.running ? 'RUNNING' : 'IDLE';
+                pRun.className = 'pill' + (d.running ? ' on' : '');
 
-    const pRun = document.getElementById('pRun');
-    pRun.innerText = d.running ? 'RUNNING' : 'IDLE';
-    pRun.className = 'pill' + (d.running ? ' on' : '');
+                const pFan = document.getElementById('pFan');
+                pFan.innerText = d.fan_on ? 'FAN ON' : 'FAN OFF';
+                pFan.className = 'pill' + (d.fan_on ? ' on' : '');
 
-    const pFan = document.getElementById('pFan');
-    pFan.innerText = d.fan_on ? 'FAN ON' : 'FAN OFF';
-    pFan.className = 'pill' + (d.fan_on ? ' on' : '');
+                const pHeat = document.getElementById('pHeat');
+                pHeat.innerText = d.heater_on ? 'HEATER ON' : 'HEATER OFF';
+                pHeat.className = 'pill' + (d.heater_on ? ' warn' : '');
 
-    const pHeat = document.getElementById('pHeat');
-    pHeat.innerText = d.heater_on ? 'HEATER ON' : 'HEATER OFF';
-    pHeat.className = 'pill' + (d.heater_on ? ' warn' : '');
+                const pUvc = document.getElementById('pUvc');
+                pUvc.innerText = d.uvc_active ? 'UVC ACTIVE' : (d.uvc_enabled ? 'UVC ARMED' : 'UVC OFF');
+                pUvc.className = 'pill' + (d.uvc_active ? ' uvc' : (d.uvc_enabled ? ' warn' : ''));
 
-    const pUvc = document.getElementById('pUvc');
-    pUvc.innerText = d.uvc_active ? 'UVC ACTIVE' : (d.uvc_enabled ? 'UVC ARMED' : 'UVC OFF');
-    pUvc.className = 'pill' + (d.uvc_active ? ' uvc' : (d.uvc_enabled ? ' warn' : ''));
+                const btn = document.getElementById('btnToggle');
+                btn.innerText = d.running ? 'STOP CYCLE' : 'START CYCLE';
+                btn.className = 'action-btn ' + (d.running ? 'btn-stop' : 'btn-start');
+            } catch (e) {
+                setConn(false);
+            }
+        }
 
-    const btn = document.getElementById('btnToggle');
-    btn.innerText = d.running ? 'STOP CYCLE' : 'START CYCLE';
-    btn.className = 'action-btn ' + (d.running ? 'btn-stop' : 'btn-start');
-  } catch (e) {
-    setConn(false);
-  }
-}
-
-async function fetchHistory() {
-  try {
-    const r = await fetch(`${getBaseUrl()}/api/history`);
-    const arr = await r.json();
-    const tb = document.getElementById('histBody');
-    if (!arr.length) {
-      tb.innerHTML = '<tr><td colspan="6" class="empty">No cycles recorded yet.</td></tr>';
-      return;
-    }
-    tb.innerHTML = arr.map(x =>
-      `<tr>
+        async function fetchHistory() {
+            try {
+                const r = await fetch(`${getBaseUrl()}/api/history`);
+                const arr = await r.json();
+                const tb = document.getElementById('histBody');
+                if (!arr.length) {
+                    tb.innerHTML = '<tr><td colspan="6" class="empty">No cycles recorded yet.</td></tr>';
+                    return;
+                }
+                tb.innerHTML = arr.map(x =>
+                    `<tr>
         <td>#${x.id}</td><td>${x.target_c}°C</td><td>${x.max_c}°C</td><td>${x.dur_min}m</td>
         <td><span class="badge ${x.uvc ? 'uvc-on' : ''}">${x.uvc ? 'ON' : 'OFF'}</span></td>
         <td>${x.result}</td>
       </tr>`
-    ).join('');
-  } catch (e) {}
-}
+                ).join('');
+            } catch (e) { }
+        }
 
-async function postControl(payload, msg) {
-  try {
-    await fetch(`${getBaseUrl()}/api/control`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    if (msg) showToast(msg);
-    fetchStatus();
-    fetchHistory();
-  } catch (e) {
-    showToast('Connection error');
-  }
-}
+        async function postControl(payload, msg) {
+            try {
+                await fetch(`${getBaseUrl()}/api/control`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (msg) showToast(msg);
+                fetchStatus();
+                fetchHistory();
+            } catch (e) {
+                showToast('Connection error');
+            }
+        }
 
-function getFormValues() {
-  return {
-    target_temp_c: Math.min(75, Math.max(25, Number(document.getElementById('inTemp').value) || 50)),
-    timer_minutes: Math.min(240, Math.max(5, Number(document.getElementById('inTimer').value) || 30)),
-    uvc_enabled: document.getElementById('inUvc').checked
-  };
-}
+        function getFormValues() {
+            return {
+                target_temp_c: Math.min(75, Math.max(25, Number(document.getElementById('inTemp').value) || 50)),
+                timer_minutes: Math.min(240, Math.max(5, Number(document.getElementById('inTimer').value) || 30)),
+                uvc_enabled: document.getElementById('inUvc').checked
+            };
+        }
 
-function applySettings() { postControl(getFormValues(), 'Settings applied'); }
-function toggleRun() {
-  const payload = getFormValues();
-  payload.running = !isRunning;
-  postControl(payload, isRunning ? 'Cycle stopped' : 'Cycle started');
-}
+        function applySettings() { postControl(getFormValues(), 'Settings applied'); }
+        function toggleRun() {
+            const payload = getFormValues();
+            payload.running = !isRunning;
+            postControl(payload, isRunning ? 'Cycle stopped' : 'Cycle started');
+        }
 
-async function clearHist() {
-  if (!confirm('Clear all usage history records?')) return;
-  try {
-    await fetch(`${getBaseUrl()}/api/history/clear`, { method: 'POST' });
-    showToast('History cleared');
-    fetchHistory();
-  } catch (e) {
-    showToast('Failed to clear history');
-  }
-}
+        async function clearHist() {
+            if (!confirm('Clear all usage history records?')) return;
+            try {
+                await fetch(`${getBaseUrl()}/api/history/clear`, { method: 'POST' });
+                showToast('History cleared');
+                fetchHistory();
+            } catch (e) {
+                showToast('Failed to clear history');
+            }
+        }
 
-document.getElementById('hostInput').value = getBaseUrl();
-fetchStatus();
-fetchHistory();
-setInterval(fetchStatus, 2000);
-setInterval(fetchHistory, 10000);
+        document.getElementById('hostInput').value = getBaseUrl();
+        fetchStatus();
+        fetchHistory();
+        setInterval(fetchStatus, 2000);
+        setInterval(fetchHistory, 10000);
 
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
-}
-</script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { }));
+        }
+
+        const AP_URL = 'http://192.168.4.1';
+
+        async function checkApMode(timeoutMs = 1500) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+            try {
+                const res = await fetch(`${AP_URL}/api/status`, {
+                    method: 'GET',
+                    cache: 'no-store',
+                    signal: controller.signal
+                });
+                if (!res.ok) return { isAp: false, reason: `HTTP ${res.status}` };
+
+                const data = await res.json();
+                const isAp = Boolean(data.config_mode) || data.ip === '192.168.4.1';
+                return { isAp, data };
+            } catch (err) {
+                // On HTTPS GitHub Pages, blocked Local Network Access / Mixed Content also lands here
+                return { isAp: false, reason: err.name === 'AbortError' ? 'timeout' : 'blocked_or_unreachable' };
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        window.addEventListener('load', async () => {
+            const probe = await checkApMode();
+            if (probe.isAp && getBaseUrl() !== AP_URL) {
+                localStorage.setItem(STORAGE_KEY, AP_URL);
+                document.getElementById('hostInput').value = AP_URL;
+                showToast('AP mode detected — switched to 192.168.4.1');
+            }
+            fetchStatus();
+            fetchHistory();
+        });
+    </script>
 </body>
+
 </html>

@@ -1,171 +1,318 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#2563eb">
-  <link rel="manifest" href="./manifest.webmanifest">
-  <title>Dryer-UVC Wi-Fi Setup</title>
-  <style>
-    :root {
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #cbd5e1;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --ring: rgba(37, 99, 235, 0.2);
-    }
-    * { box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      margin: 0;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-    .card {
-      background: var(--card);
-      width: 100%;
-      max-width: 400px;
-      border-radius: 20px;
-      padding: 28px 24px;
-      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
-    }
-    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
-    .icon-box {
-      width: 46px; height: 46px; border-radius: 14px;
-      background: #eff6ff; color: var(--primary);
-      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
-    h1 { font-size: 20px; margin: 0; font-weight: 700; }
-    .subtitle { font-size: 13px; color: var(--muted); margin: 2px 0 0; }
-    .field { margin-top: 14px; }
-    label { display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px; }
-    .input-wrap { position: relative; display: flex; align-items: center; }
-    input[type="text"], input[type="password"], input[type="url"] {
-      width: 100%; padding: 12px 14px; border: 1.5px solid var(--border);
-      border-radius: 12px; font-size: 15px; color: var(--text); background: #f8fafc; outline: none;
-    }
-    input:focus { background: #fff; border-color: var(--primary); box-shadow: 0 0 0 4px var(--ring); }
-    .has-toggle input { padding-right: 46px; }
-    .toggle-pw {
-      position: absolute; right: 8px; background: transparent; border: none;
-      color: var(--muted); cursor: pointer; padding: 6px; border-radius: 8px;
-    }
-    .hint {
-      font-size: 12px; color: var(--muted); margin-top: 14px;
-      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
-      padding: 10px 12px; line-height: 1.45;
-    }
-    .btn {
-      width: 100%; margin-top: 16px; padding: 14px; border: none; border-radius: 12px;
-      background: var(--primary); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer;
-    }
-    .btn:hover { background: var(--primary-hover); }
-    .btn:disabled { opacity: 0.7; cursor: wait; }
-    .link-row { text-align: center; margin-top: 14px; }
-    .link-row a { color: var(--primary); font-size: 13px; font-weight: 600; text-decoration: none; }
-    .status-msg { margin-top: 12px; font-size: 13px; text-align: center; color: #334155; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#2563eb">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <title>Dryer-UVC Wi-Fi Setup</title>
+    <style>
+        :root {
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #cbd5e1;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --ring: rgba(37, 99, 235, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .card {
+            background: var(--card);
+            width: 100%;
+            max-width: 400px;
+            border-radius: 20px;
+            padding: 28px 24px;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .icon-box {
+            width: 46px;
+            height: 46px;
+            border-radius: 14px;
+            background: #eff6ff;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        h1 {
+            font-size: 20px;
+            margin: 0;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            font-size: 13px;
+            color: var(--muted);
+            margin: 2px 0 0;
+        }
+
+        .field {
+            margin-top: 14px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+
+        .input-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        input[type="url"] {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            font-size: 15px;
+            color: var(--text);
+            background: #f8fafc;
+            outline: none;
+        }
+
+        input:focus {
+            background: #fff;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px var(--ring);
+        }
+
+        .has-toggle input {
+            padding-right: 46px;
+        }
+
+        .toggle-pw {
+            position: absolute;
+            right: 8px;
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 8px;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 14px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px 12px;
+            line-height: 1.45;
+        }
+
+        .btn {
+            width: 100%;
+            margin-top: 16px;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            background: var(--primary);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn:disabled {
+            opacity: 0.7;
+            cursor: wait;
+        }
+
+        .link-row {
+            text-align: center;
+            margin-top: 14px;
+        }
+
+        .link-row a {
+            color: var(--primary);
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .status-msg {
+            margin-top: 12px;
+            font-size: 13px;
+            text-align: center;
+            color: #334155;
+        }
+    </style>
 </head>
+
 <body>
-  <div class="card">
-    <div class="brand">
-      <div class="icon-box" aria-hidden="true">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-          <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
-          <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
-          <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
-          <circle cx="12" cy="20" r="1"/>
-        </svg>
-      </div>
-      <div>
-        <h1>Wi-Fi Setup</h1>
-        <p class="subtitle">First-time AP provisioning</p>
-      </div>
-    </div>
-
-    <form id="wifiForm">
-      <div class="field">
-        <label for="deviceUrl">Device Base URL (AP Mode)</label>
-        <input type="url" id="deviceUrl" required placeholder="http://192.168.4.1">
-      </div>
-
-      <div class="field">
-        <label for="ssid">Wi-Fi Name (SSID)</label>
-        <input type="text" id="ssid" name="ssid" required autocomplete="off" placeholder="e.g. Home_WiFi_2.4G">
-      </div>
-
-      <div class="field">
-        <label for="pass">Password</label>
-        <div class="input-wrap has-toggle">
-          <input type="password" id="pass" name="pass" placeholder="Enter network password">
-          <button type="button" class="toggle-pw" id="togglePw" aria-label="Show password">Show</button>
+    <div class="card">
+        <div class="brand">
+            <div class="icon-box" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+                    <path d="M1.42 9a16 16 0 0 1 21.16 0" />
+                    <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+                    <circle cx="12" cy="20" r="1" />
+                </svg>
+            </div>
+            <div>
+                <h1>Wi-Fi Setup</h1>
+                <p class="subtitle">First-time AP provisioning</p>
+            </div>
         </div>
-      </div>
 
-      <div class="hint">
-        Connect to <strong>Dryer-Setup</strong> hotspot first. Use <strong>2.4 GHz</strong> Wi-Fi. After reboot, open Dashboard and set your ESP32 LAN IP.
-      </div>
+        <form id="wifiForm">
+            <div class="field">
+                <label for="deviceUrl">Device Base URL (AP Mode)</label>
+                <input type="url" id="deviceUrl" required placeholder="http://192.168.4.1">
+            </div>
 
-      <button type="submit" class="btn" id="submitBtn">Save &amp; Connect</button>
-      <div class="status-msg" id="statusMsg"></div>
-    </form>
+            <div class="field">
+                <label for="ssid">Wi-Fi Name (SSID)</label>
+                <input type="text" id="ssid" name="ssid" required autocomplete="off" placeholder="e.g. Home_WiFi_2.4G">
+            </div>
 
-    <div class="link-row">
-      <a href="./index.html">Go to Control Dashboard →</a>
+            <div class="field">
+                <label for="pass">Password</label>
+                <div class="input-wrap has-toggle">
+                    <input type="password" id="pass" name="pass" placeholder="Enter network password">
+                    <button type="button" class="toggle-pw" id="togglePw" aria-label="Show password">Show</button>
+                </div>
+            </div>
+
+            <div class="hint">
+                Connect to <strong>Dryer-Setup</strong> hotspot first. Use <strong>2.4 GHz</strong> Wi-Fi. After reboot,
+                open Dashboard and set your ESP32 LAN IP.
+            </div>
+
+            <button type="submit" class="btn" id="submitBtn">Save &amp; Connect</button>
+            <div class="status-msg" id="statusMsg"></div>
+        </form>
+
+        <div class="link-row">
+            <a href="./index.html">Go to Control Dashboard →</a>
+        </div>
     </div>
-  </div>
 
-  <script>
-    const STORAGE_KEY = 'dryer_base_url';
-    const urlInput = document.getElementById('deviceUrl');
-    urlInput.value = localStorage.getItem(STORAGE_KEY) || 'http://192.168.4.1';
+    <script>
+        const STORAGE_KEY = 'dryer_base_url';
+        const urlInput = document.getElementById('deviceUrl');
+        urlInput.value = localStorage.getItem(STORAGE_KEY) || 'http://192.168.4.1';
 
-    const pwInput = document.getElementById('pass');
-    const toggleBtn = document.getElementById('togglePw');
-    toggleBtn.addEventListener('click', () => {
-      const hidden = pwInput.type === 'password';
-      pwInput.type = hidden ? 'text' : 'password';
-      toggleBtn.innerText = hidden ? 'Hide' : 'Show';
-    });
-
-    document.getElementById('wifiForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const base = urlInput.value.trim().replace(/\/+$/, '');
-      localStorage.setItem(STORAGE_KEY, base);
-
-      const btn = document.getElementById('submitBtn');
-      const msg = document.getElementById('statusMsg');
-      btn.disabled = true;
-      btn.innerText = 'Saving & Connecting...';
-      msg.innerText = '';
-
-      try {
-        const body = new URLSearchParams({
-          ssid: document.getElementById('ssid').value.trim(),
-          pass: pwInput.value
+        const pwInput = document.getElementById('pass');
+        const toggleBtn = document.getElementById('togglePw');
+        toggleBtn.addEventListener('click', () => {
+            const hidden = pwInput.type === 'password';
+            pwInput.type = hidden ? 'text' : 'password';
+            toggleBtn.innerText = hidden ? 'Hide' : 'Show';
         });
-        const res = await fetch(`${base}/save`, { method: 'POST', body });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        msg.innerText = 'Saved! ESP32 is rebooting. Reconnect to home Wi-Fi then open Dashboard.';
-      } catch (err) {
-        msg.innerText = 'Failed to reach ESP32. Check hotspot connection or browser HTTP/Local Network rules.';
-      } finally {
-        btn.disabled = false;
-        btn.innerText = 'Save & Connect';
-      }
-    });
 
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
-    }
-  </script>
+        document.getElementById('wifiForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const base = urlInput.value.trim().replace(/\/+$/, '');
+            localStorage.setItem(STORAGE_KEY, base);
+
+            const btn = document.getElementById('submitBtn');
+            const msg = document.getElementById('statusMsg');
+            btn.disabled = true;
+            btn.innerText = 'Saving & Connecting...';
+            msg.innerText = '';
+
+            try {
+                const body = new URLSearchParams({
+                    ssid: document.getElementById('ssid').value.trim(),
+                    pass: pwInput.value
+                });
+                const res = await fetch(`${base}/save`, { method: 'POST', body });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                msg.innerText = 'Saved! ESP32 is rebooting. Reconnect to home Wi-Fi then open Dashboard.';
+            } catch (err) {
+                msg.innerText = 'Failed to reach ESP32. Check hotspot connection or browser HTTP/Local Network rules.';
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Save & Connect';
+            }
+        });
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { }));
+        }
+
+        const AP_URL = 'http://192.168.4.1';
+
+        async function checkApMode(timeoutMs = 1500) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+            try {
+                const res = await fetch(`${AP_URL}/api/status`, {
+                    method: 'GET',
+                    cache: 'no-store',
+                    signal: controller.signal
+                });
+                if (!res.ok) return { isAp: false, reason: `HTTP ${res.status}` };
+
+                const data = await res.json();
+                const isAp = Boolean(data.config_mode) || data.ip === '192.168.4.1';
+                return { isAp, data };
+            } catch (err) {
+                // On HTTPS GitHub Pages, blocked Local Network Access / Mixed Content also lands here
+                return { isAp: false, reason: err.name === 'AbortError' ? 'timeout' : 'blocked_or_unreachable' };
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        window.addEventListener('load', async () => {
+            const probe = await checkApMode();
+            const msg = document.getElementById('statusMsg');
+
+            if (probe.isAp) {
+                localStorage.setItem(STORAGE_KEY, AP_URL);
+                urlInput.value = AP_URL;
+                msg.innerText = 'AP mode detected (192.168.4.1). Ready for Wi-Fi setup.';
+            } else {
+                msg.innerText = '192.168.4.1 not detected (normal if on home Wi-Fi or blocked by HTTPS).';
+            }
+        });
+    </script>
 </body>
+
 </html>
